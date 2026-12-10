@@ -7,8 +7,63 @@ document.addEventListener("DOMContentLoaded", () => {
   const categoryFilter = document.getElementById("category-filter");
   const sortSelect = document.getElementById("activity-sort");
   const resultsMessage = document.getElementById("activity-results");
+  const signupContainer = document.getElementById("signup-container");
+  const userMenuButton = document.getElementById("user-menu-button");
+  const userMenuPopover = document.getElementById("user-menu-popover");
+  const teacherStatus = document.getElementById("teacher-status");
+  const loginButton = document.getElementById("login-button");
+  const logoutButton = document.getElementById("logout-button");
+  const loginModal = document.getElementById("login-modal");
+  const closeLoginModalButton = document.getElementById("close-login-modal");
+  const loginForm = document.getElementById("login-form");
+  const loginError = document.getElementById("login-error");
 
   let activities = {};
+  let isTeacher = false;
+
+  function setUserMenuOpen(isOpen) {
+    userMenuPopover.classList.toggle("hidden", !isOpen);
+    userMenuButton.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function openLoginModal() {
+    setUserMenuOpen(false);
+    loginError.classList.add("hidden");
+    loginModal.classList.remove("hidden");
+    document.getElementById("username").focus();
+  }
+
+  function closeLoginModal() {
+    loginModal.classList.add("hidden");
+    loginForm.reset();
+  }
+
+  function updateTeacherControls() {
+    signupContainer.classList.toggle("hidden", !isTeacher);
+    loginButton.classList.toggle("hidden", isTeacher);
+    logoutButton.classList.toggle("hidden", !isTeacher);
+    teacherStatus.textContent = isTeacher
+      ? "Signed in as a teacher"
+      : "Not signed in";
+    userMenuButton.setAttribute(
+      "aria-label",
+      isTeacher ? "Teacher account" : "Teacher login"
+    );
+    renderActivities();
+  }
+
+  async function fetchAuthStatus() {
+    try {
+      const response = await fetch("/auth/status");
+      const result = await response.json();
+      isTeacher = response.ok && result.authenticated;
+    } catch (error) {
+      isTeacher = false;
+      console.error("Error checking login status:", error);
+    }
+
+    updateTeacherControls();
+  }
 
   function getVisibleActivities() {
     const searchTerm = searchInput.value.trim().toLowerCase();
@@ -59,6 +114,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const spotsLeft =
           details.max_participants - details.participants.length;
 
+        const deleteButton = (email) =>
+          isTeacher
+            ? `<button class="delete-btn" data-activity="${name}" data-email="${email}" aria-label="Unregister ${email} from ${name}">❌</button>`
+            : "";
+
         const participantsHTML =
           details.participants.length > 0
             ? `<div class="participants-section">
@@ -67,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ${details.participants
                   .map(
                     (email) =>
-                      `<li><span class="participant-email">${email}</span><button class="delete-btn" data-activity="${name}" data-email="${email}" aria-label="Unregister ${email} from ${name}">❌</button></li>`
+                      `<li><span class="participant-email">${email}</span>${deleteButton(email)}</li>`
                   )
                   .join("")}
               </ul>
@@ -185,6 +245,12 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
+
+        if (response.status === 401) {
+          isTeacher = false;
+          updateTeacherControls();
+          openLoginModal();
+        }
       }
 
       messageDiv.classList.remove("hidden");
@@ -250,6 +316,71 @@ document.addEventListener("DOMContentLoaded", () => {
   categoryFilter.addEventListener("change", renderActivities);
   sortSelect.addEventListener("change", renderActivities);
 
+  userMenuButton.addEventListener("click", () => {
+    setUserMenuOpen(userMenuPopover.classList.contains("hidden"));
+  });
+
+  loginButton.addEventListener("click", openLoginModal);
+  closeLoginModalButton.addEventListener("click", closeLoginModal);
+
+  loginModal.addEventListener("click", (event) => {
+    if (event.target === loginModal) {
+      closeLoginModal();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeLoginModal();
+      setUserMenuOpen(false);
+    }
+  });
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    loginError.classList.add("hidden");
+
+    try {
+      const response = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("username").value,
+          password: document.getElementById("password").value,
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.detail || "Login failed");
+      }
+
+      isTeacher = true;
+      closeLoginModal();
+      updateTeacherControls();
+    } catch (error) {
+      loginError.textContent = error.message;
+      loginError.classList.remove("hidden");
+    }
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    try {
+      const response = await fetch("/logout", { method: "POST" });
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
+
+      isTeacher = false;
+      setUserMenuOpen(false);
+      updateTeacherControls();
+    } catch (error) {
+      console.error(error);
+    }
+  });
+
   // Initialize app
   fetchActivities();
+  fetchAuthStatus();
 });
