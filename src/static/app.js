@@ -3,25 +3,62 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const searchInput = document.getElementById("activity-search");
+  const categoryFilter = document.getElementById("category-filter");
+  const sortSelect = document.getElementById("activity-sort");
+  const resultsMessage = document.getElementById("activity-results");
 
-  // Function to fetch activities from API
-  async function fetchActivities() {
-    try {
-      const response = await fetch("/activities");
-      const activities = await response.json();
+  let activities = {};
 
-      // Clear loading message
-      activitiesList.innerHTML = "";
+  function getVisibleActivities() {
+    const searchTerm = searchInput.value.trim().toLowerCase();
+    const category = categoryFilter.value;
 
-      // Populate activities list
-      Object.entries(activities).forEach(([name, details]) => {
+    return Object.entries(activities)
+      .filter(([name, details]) => {
+        const matchesCategory =
+          !category || details.category === category;
+        const searchableText =
+          `${name} ${details.description} ${details.schedule} ${details.category}`
+            .toLowerCase();
+
+        return matchesCategory && searchableText.includes(searchTerm);
+      })
+      .sort(([nameA, detailsA], [nameB, detailsB]) => {
+        switch (sortSelect.value) {
+          case "name-desc":
+            return nameB.localeCompare(nameA);
+          case "time-asc":
+            return (
+              new Date(detailsA.next_session) -
+              new Date(detailsB.next_session)
+            );
+          case "time-desc":
+            return (
+              new Date(detailsB.next_session) -
+              new Date(detailsA.next_session)
+            );
+          default:
+            return nameA.localeCompare(nameB);
+        }
+      });
+  }
+
+  function renderActivities() {
+    const visibleActivities = getVisibleActivities();
+    activitiesList.innerHTML = "";
+
+    if (visibleActivities.length === 0) {
+      activitiesList.innerHTML =
+        '<p class="empty-state">No activities match your filters.</p>';
+    } else {
+      visibleActivities.forEach(([name, details]) => {
         const activityCard = document.createElement("div");
         activityCard.className = "activity-card";
 
         const spotsLeft =
           details.max_participants - details.participants.length;
 
-        // Create participants HTML with delete icons instead of bullet points
         const participantsHTML =
           details.participants.length > 0
             ? `<div class="participants-section">
@@ -30,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ${details.participants
                   .map(
                     (email) =>
-                      `<li><span class="participant-email">${email}</span><button class="delete-btn" data-activity="${name}" data-email="${email}">❌</button></li>`
+                      `<li><span class="participant-email">${email}</span><button class="delete-btn" data-activity="${name}" data-email="${email}" aria-label="Unregister ${email} from ${name}">❌</button></li>`
                   )
                   .join("")}
               </ul>
@@ -39,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         activityCard.innerHTML = `
           <h4>${name}</h4>
+          <p class="activity-category">${details.category}</p>
           <p>${details.description}</p>
           <p><strong>Schedule:</strong> ${details.schedule}</p>
           <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
@@ -48,18 +86,62 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         activitiesList.appendChild(activityCard);
+      });
 
-        // Add option to select dropdown
+      document.querySelectorAll(".delete-btn").forEach((button) => {
+        button.addEventListener("click", handleUnregister);
+      });
+    }
+
+    const count = visibleActivities.length;
+    resultsMessage.textContent = `${count} ${
+      count === 1 ? "activity" : "activities"
+    } shown`;
+  }
+
+  function populateFilters() {
+    const selectedCategory = categoryFilter.value;
+    const categories = [
+      ...new Set(Object.values(activities).map(({ category }) => category)),
+    ].sort((a, b) => a.localeCompare(b));
+
+    categoryFilter.innerHTML =
+      '<option value="">All categories</option>' +
+      categories
+        .map(
+          (category) =>
+            `<option value="${category}">${category}</option>`
+        )
+        .join("");
+
+    if (categories.includes(selectedCategory)) {
+      categoryFilter.value = selectedCategory;
+    }
+  }
+
+  function populateActivitySelect() {
+    activitySelect.innerHTML =
+      '<option value="">-- Select an activity --</option>';
+
+    Object.keys(activities)
+      .sort((a, b) => a.localeCompare(b))
+      .forEach((name) => {
         const option = document.createElement("option");
         option.value = name;
         option.textContent = name;
         activitySelect.appendChild(option);
       });
+  }
 
-      // Add event listeners to delete buttons
-      document.querySelectorAll(".delete-btn").forEach((button) => {
-        button.addEventListener("click", handleUnregister);
-      });
+  // Function to fetch activities from API
+  async function fetchActivities() {
+    try {
+      const response = await fetch("/activities");
+      activities = await response.json();
+
+      populateFilters();
+      populateActivitySelect();
+      renderActivities();
     } catch (error) {
       activitiesList.innerHTML =
         "<p>Failed to load activities. Please try again later.</p>";
@@ -154,6 +236,10 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Error signing up:", error);
     }
   });
+
+  searchInput.addEventListener("input", renderActivities);
+  categoryFilter.addEventListener("change", renderActivities);
+  sortSelect.addEventListener("change", renderActivities);
 
   // Initialize app
   fetchActivities();

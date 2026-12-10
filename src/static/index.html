@@ -15,6 +15,32 @@
     <main>
       <section id="activities-container">
         <h3>Available Activities</h3>
+        <div class="activity-toolbar" aria-label="Activity controls">
+          <div class="toolbar-field toolbar-search">
+            <label for="activity-search">Search activities</label>
+            <input
+              type="search"
+              id="activity-search"
+              placeholder="Name, description, or schedule"
+            />
+          </div>
+          <div class="toolbar-field">
+            <label for="category-filter">Category</label>
+            <select id="category-filter">
+              <option value="">All categories</option>
+            </select>
+          </div>
+          <div class="toolbar-field">
+            <label for="activity-sort">Sort by</label>
+            <select id="activity-sort">
+              <option value="name-asc">Name (A-Z)</option>
+              <option value="name-desc">Name (Z-A)</option>
+              <option value="time-asc">Next session (earliest)</option>
+              <option value="time-desc">Next session (latest)</option>
+            </select>
+          </div>
+        </div>
+        <p id="activity-results" class="activity-results" aria-live="polite"></p>
         <div id="activities-list">
           <!-- Activities will be loaded here -->
           <p>Loading activities...</p>

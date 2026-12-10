@@ -5,6 +5,7 @@ A super simple FastAPI application that allows students to view and sign up for 
 ## Features
 
 - View all available extracurricular activities
+- Search, filter, and sort activities
 - Sign up for activities
 
 ## Getting Started
@@ -40,6 +41,8 @@ The application uses a simple data model with meaningful identifiers:
 
    - Description
    - Schedule
+   - Category
+   - Next session date and time
    - Maximum number of participants allowed
    - List of student emails who are signed up
 
