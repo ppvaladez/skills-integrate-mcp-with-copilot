@@ -137,7 +137,16 @@ document.addEventListener("DOMContentLoaded", () => {
   async function fetchActivities() {
     try {
       const response = await fetch("/activities");
-      activities = await response.json();
+      const activityData = await response.json();
+      activities = Object.fromEntries(
+        Object.entries(activityData).map(([name, details]) => [
+          name,
+          {
+            ...details,
+            category: details.category || "Uncategorized",
+          },
+        ])
+      );
 
       populateFilters();
       populateActivitySelect();
