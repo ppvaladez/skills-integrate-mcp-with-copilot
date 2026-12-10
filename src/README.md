@@ -47,4 +47,6 @@ The application uses a simple data model with meaningful identifiers:
    - Name
    - Grade level
 
-All data is stored in memory, which means data will be reset when the server restarts.
+Activity details and initial participant lists are defined in `activities.json`.
+Edit this file to add or change activities. Changes take effect when the server
+restarts. Sign-ups and cancellations are stored in memory and reset on restart.
