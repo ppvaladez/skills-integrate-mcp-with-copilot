@@ -70,5 +70,13 @@
     "next_session": "2026-12-11T16:00:00",
     "max_participants": 12,
     "participants": ["charlotte@mergington.edu", "henry@mergington.edu"]
+  },
+  "GitHub Skills": {
+    "description": "Learn practical coding and collaboration skills with GitHub",
+    "schedule": "Mondays, 3:30 PM - 5:00 PM",
+    "category": "Technology",
+    "next_session": "2026-12-14T15:30:00",
+    "max_participants": 20,
+    "participants": []
   }
 }
