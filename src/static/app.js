@@ -1,13 +1,14 @@
 document.addEventListener("DOMContentLoaded", () => {
   const activitiesList = document.getElementById("activities-list");
-  const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
   const searchInput = document.getElementById("activity-search");
   const categoryFilter = document.getElementById("category-filter");
   const sortSelect = document.getElementById("activity-sort");
   const resultsMessage = document.getElementById("activity-results");
-  const signupContainer = document.getElementById("signup-container");
+  const signupModal = document.getElementById("signup-modal");
+  const signupActivityName = document.getElementById("signup-activity-name");
+  const closeSignupModalButton = document.getElementById("close-signup-modal");
   const userMenuButton = document.getElementById("user-menu-button");
   const userMenuPopover = document.getElementById("user-menu-popover");
   const teacherStatus = document.getElementById("teacher-status");
@@ -20,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let activities = {};
   let isTeacher = false;
+  let selectedActivity = "";
 
   function setUserMenuOpen(isOpen) {
     userMenuPopover.classList.toggle("hidden", !isOpen);
@@ -38,8 +40,21 @@ document.addEventListener("DOMContentLoaded", () => {
     loginForm.reset();
   }
 
+  function openSignupModal(activity) {
+    selectedActivity = activity;
+    signupActivityName.textContent = activity;
+    messageDiv.classList.add("hidden");
+    signupModal.classList.remove("hidden");
+    document.getElementById("email").focus();
+  }
+
+  function closeSignupModal() {
+    signupModal.classList.add("hidden");
+    signupForm.reset();
+    selectedActivity = "";
+  }
+
   function updateTeacherControls() {
-    signupContainer.classList.toggle("hidden", !isTeacher);
     loginButton.classList.toggle("hidden", isTeacher);
     logoutButton.classList.toggle("hidden", !isTeacher);
     teacherStatus.textContent = isTeacher
@@ -134,6 +149,12 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>`
             : `<p><em>No participants yet</em></p>`;
 
+        const registerButton = isTeacher
+          ? `<button class="register-student-btn" type="button" data-activity="${name}">
+              Register student
+            </button>`
+          : "";
+
         activityCard.innerHTML = `
           <h4>${name}</h4>
           <p class="activity-category">${details.category}</p>
@@ -143,6 +164,9 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="participants-container">
             ${participantsHTML}
           </div>
+          <div class="activity-card-footer">
+            ${registerButton}
+          </div>
         `;
 
         activitiesList.appendChild(activityCard);
@@ -150,6 +174,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       document.querySelectorAll(".delete-btn").forEach((button) => {
         button.addEventListener("click", handleUnregister);
+      });
+
+      document.querySelectorAll(".register-student-btn").forEach((button) => {
+        button.addEventListener("click", () =>
+          openSignupModal(button.dataset.activity)
+        );
       });
     }
 
@@ -179,20 +209,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function populateActivitySelect() {
-    activitySelect.innerHTML =
-      '<option value="">-- Select an activity --</option>';
-
-    Object.keys(activities)
-      .sort((a, b) => a.localeCompare(b))
-      .forEach((name) => {
-        const option = document.createElement("option");
-        option.value = name;
-        option.textContent = name;
-        activitySelect.appendChild(option);
-      });
-  }
-
   // Function to fetch activities from API
   async function fetchActivities() {
     try {
@@ -209,7 +225,6 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       populateFilters();
-      populateActivitySelect();
       renderActivities();
     } catch (error) {
       activitiesList.innerHTML =
@@ -272,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
 
     const email = document.getElementById("email").value;
-    const activity = document.getElementById("activity").value;
+    const activity = selectedActivity;
 
     try {
       const response = await fetch(
@@ -322,6 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   loginButton.addEventListener("click", openLoginModal);
   closeLoginModalButton.addEventListener("click", closeLoginModal);
+  closeSignupModalButton.addEventListener("click", closeSignupModal);
 
   loginModal.addEventListener("click", (event) => {
     if (event.target === loginModal) {
@@ -329,9 +345,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  signupModal.addEventListener("click", (event) => {
+    if (event.target === signupModal) {
+      closeSignupModal();
+    }
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeLoginModal();
+      closeSignupModal();
       setUserMenuOpen(false);
     }
   });
